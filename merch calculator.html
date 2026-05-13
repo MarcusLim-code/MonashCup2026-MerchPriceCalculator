@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Merchandise Price Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-100 p-10">
+  <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+    <!-- LEFT: Calculator -->
+    <div class="lg:col-span-2 bg-white rounded-2xl shadow p-8">
+      <h1 class="text-2xl font-semibold mb-6">Merchandise Price Calculator</h1>
+      <div id="items" class="space-y-3"></div>
+
+      <div class="mt-8 border-t pt-6">
+        <div id="receipt" class="space-y-1 text-sm text-slate-700"></div>
+        <div class="mt-4 text-xl font-bold flex justify-between">
+          <span>Total:</span>
+          <span id="total">RM 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Bundle Rules -->
+    <div class="bg-white rounded-2xl shadow p-6 h-fit sticky top-6">
+      <h2 class="text-lg font-semibold mb-4">Bundle Offers</h2>
+
+      <div class="space-y-4 text-sm">
+        <div class="border rounded-lg p-4">
+          <div class="font-semibold">Bundle 1 — RM240</div>
+          <div>1 jersey from each house:</div>
+          <ul class="list-disc ml-5 mt-1 text-slate-600">
+            <li>Opinicus</li>
+            <li>Manticore</li>
+            <li>Leviathan</li>
+            <li>Culebre</li>
+          </ul>
+        </div>
+
+        <div class="border rounded-lg p-4">
+          <div class="font-semibold">Bundle 2 — RM150</div>
+          <div>Any 1 jersey + 1 jacket</div>
+        </div>
+
+        <div class="border rounded-lg p-4">
+          <div class="font-semibold">Bundle 3 — RM17</div>
+          <div>1 sticker + 1 colour tattoo</div>
+        </div>
+
+        <div class="text-xs text-slate-500 pt-2 border-t">
+          System always applies bundles in the cheapest possible way automatically.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+const PRICES = {
+  jersey: 65,
+  jacket: 90,
+  sticker: 10,
+  tattooBlack: 10,
+  tattooColour: 10,
+  towel: 15
+};
+
+const houses = ["Opinicus", "Manticore", "Leviathan", "Culebre"];
+
+const state = {
+  jersey: { Opinicus:0, Manticore:0, Leviathan:0, Culebre:0 },
+  jacket: 0,
+  sticker: 0,
+  tattooBlack: 0,
+  tattooColour: 0,
+  towel: 0
+};
+
+function createInput(label, key, house=null) {
+  const row = document.createElement("div");
+  row.className = "flex justify-between items-center";
+
+  const left = document.createElement("div");
+  left.textContent = label;
+
+  const input = document.createElement("input");
+  input.type = "number";
+  input.min = 0;
+  input.value = 0;
+  input.className = "w-20 border rounded px-2 py-1";
+
+  input.oninput = () => {
+    if (house) state[key][house] = parseInt(input.value) || 0;
+    else state[key] = parseInt(input.value) || 0;
+    calculate();
+  };
+
+  row.appendChild(left);
+  row.appendChild(input);
+  document.getElementById("items").appendChild(row);
+}
+
+// Jerseys
+houses.forEach(h => createInput(`${h} Jersey`, "jersey", h));
+
+// Others
+createInput("Retro Jacket", "jacket");
+createInput("Transfer Sticker", "sticker");
+createInput("Tattoo (Black)", "tattooBlack");
+createInput("Tattoo (Colour)", "tattooColour");
+createInput("Towel", "towel");
+
+function calculate() {
+  let receipt = [];
+  let total = 0;
+
+  let jersey = {...state.jersey};
+  let jacket = state.jacket;
+  let sticker = state.sticker;
+  let tattooBlack = state.tattooBlack;
+  let tattooColour = state.tattooColour;
+  let towel = state.towel;
+
+  // Bundle 1
+  let b1 = Math.min(jersey.Opinicus, jersey.Manticore, jersey.Leviathan, jersey.Culebre);
+  if (b1 > 0) {
+    total += b1 * 240;
+    receipt.push(`Bundle 1 × ${b1} = RM ${b1*240}`);
+    houses.forEach(h => jersey[h] -= b1);
+  }
+
+  // Bundle 2
+  let totalJerseyLeft = Object.values(jersey).reduce((a,b)=>a+b,0);
+  let b2 = Math.min(totalJerseyLeft, jacket);
+  if (b2 > 0) {
+    total += b2 * 150;
+    receipt.push(`Bundle 2 × ${b2} = RM ${b2*150}`);
+    jacket -= b2;
+    for (let i=0;i<b2;i++){
+      for (let h of houses){
+        if (jersey[h] > 0){
+          jersey[h]--;
+          break;
+        }
+      }
+    }
+  }
+
+  // Bundle 3
+  let b3 = Math.min(sticker, tattooColour);
+  if (b3 > 0) {
+    total += b3 * 17;
+    receipt.push(`Bundle 3 × ${b3} = RM ${b3*17}`);
+    sticker -= b3;
+    tattooColour -= b3;
+  }
+
+  // Remaining jerseys
+  houses.forEach(h => {
+    if (jersey[h] > 0) {
+      let cost = jersey[h] * PRICES.jersey;
+      total += cost;
+      receipt.push(`${h} Jersey × ${jersey[h]} = RM ${cost}`);
+    }
+  });
+
+  // Remaining
+  if (jacket > 0){
+    let cost = jacket * PRICES.jacket;
+    total += cost;
+    receipt.push(`Jacket × ${jacket} = RM ${cost}`);
+  }
+  if (sticker > 0){
+    let cost = sticker * PRICES.sticker;
+    total += cost;
+    receipt.push(`Sticker × ${sticker} = RM ${cost}`);
+  }
+  if (tattooBlack > 0){
+    let cost = tattooBlack * PRICES.tattooBlack;
+    total += cost;
+    receipt.push(`Tattoo Black × ${tattooBlack} = RM ${cost}`);
+  }
+  if (tattooColour > 0){
+    let cost = tattooColour * PRICES.tattooColour;
+    total += cost;
+    receipt.push(`Tattoo Colour × ${tattooColour} = RM ${cost}`);
+  }
+    if (towel > 0){
+    let cost = towel * PRICES.towel;
+    total += cost;
+    receipt.push(`Towel × ${towel} = RM ${cost}`);
+  }
+
+  document.getElementById("receipt").innerHTML =
+    receipt.map(r=>`<div>${r}</div>`).join("");
+
+  document.getElementById("total").textContent = `RM ${total}`;
+}
+
+calculate();
+</script>
+</body>
+</html>
